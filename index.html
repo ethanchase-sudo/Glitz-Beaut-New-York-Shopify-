@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Glitz Beauté New York | Contemporary Luxury Fashion, Footwear & Accessories</title>
+<meta name="description" content="Glitz Beauté New York creates timeless luxury — genuine leather footwear, outerwear, eyewear, jewelry, beauty and home essentials crafted for those who expect more.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles.css">
+<style>.pc .mq{display:none}@media(max-width:900px){.pc .mq{display:flex}}</style>
+</head>
+<body>
+<div id="hdrMount"></div>
+<main id="app"></main>
+<div id="ftrMount"></div>
+<div id="ovMount"></div>
+
+<div class="concept" id="concept" aria-label="Concept navigator">
+  <span class="lbl">Concept</span>
+  <button data-cn="">Home</button>
+  <button data-cn="c/women">Collection</button>
+  <button data-cn="p/sovereign-convertible-boot">Product</button>
+  <button class="mob" data-phone>Mobile View</button>
+</div>
+<div class="phone-ov" id="phoneOv">
+  <div class="phone"><iframe id="phoneFrame" title="Mobile preview"></iframe></div>
+  <div class="phone-side"><span class="eyebrow" style="color:var(--sand)">Mobile-first</span><h4>The storefront on a 390px screen</h4><p>Scroll and tap inside the device — menu, filters, quick-add, sticky add-to-bag and the bag drawer are all live.</p>
+    <div style="display:grid;gap:10px"><button class="btn light" data-pr="">Home</button><button class="btn light" data-pr="c/women">Collection</button><button class="btn light" data-pr="p/sovereign-convertible-boot">Product</button><button class="btn" style="background:transparent;border-color:rgba(236,227,212,.4);color:var(--champ)" data-phone-close>Close Preview</button></div></div>
+</div>
+
+<script src="src/data.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/pages.js"></script>
+<script>
+(function(){
+const embed = new URLSearchParams(location.search).has('embed');
+if(embed) document.body.classList.add('embed');
+document.getElementById('hdrMount').outerHTML = header();
+document.getElementById('ftrMount').outerHTML = footer();
+document.getElementById('ovMount').outerHTML = overlays();
+refreshBadges();
+
+/* announcement rotator */
+let ai=0; const msgs=document.querySelectorAll('.announce .msg');
+setInterval(()=>{msgs[ai].classList.remove('on');ai=(ai+1)%msgs.length;msgs[ai].classList.add('on');},4500);
+
+/* ---------- Router ---------- */
+let io;
+function route(){
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/,''));
+  localStorage.setItem('gb_route',h);
+  const [a,b,c] = h.split('/');
+  const app=document.getElementById('app');
+  closeAll();
+  document.body.classList.toggle('home',!a);
+  let html;
+  if(!a) html=home();
+  else if(a==='c') html=plp(b||'all',c);
+  else if(a==='p') html=pdp(b);
+  else if(a==='about') html=about();
+  else if(a==='contact') html=contact();
+  else html=home();
+  app.innerHTML=html;
+  window.scrollTo(0,0);
+  // nav active
+  document.querySelectorAll('[data-nav]').forEach(n=>n.classList.toggle('active',a==='c'&&n.dataset.nav===b));
+  document.querySelectorAll('[data-cn]').forEach(n=>n.classList.toggle('on',(n.dataset.cn===''&&!a)||(n.dataset.cn&&h.startsWith(n.dataset.cn.split('/')[0]+'/')&&a!=='' )));
+  if(!a){featFilter('all');setTimeout(carProg,50);setTimeout(()=>document.querySelectorAll('.rise').forEach(r=>{r.style.animation='none';r.style.opacity=1;r.style.transform='none'}),2400);}
+  if(a==='c'){document.getElementById('sort').value='featured';plpApply();}
+  if(a==='p'){pdpUpdate();}
+  onScroll();
+  // reveals
+  io&&io.disconnect();
+  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;el.classList.add('in');io.unobserve(el);setTimeout(()=>{el.style.transition='none';el.style.opacity=1;el.style.transform='none'},1500)}}),{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  document.title = (a==='p'&&GB.byId[b]? GB.byId[b].name+' | ' : a==='c'? (document.querySelector('.plp-hero h1')?.textContent+' | ') : '') + 'Glitz Beauté New York';
+}
+function go(h){ if(location.hash.replace(/^#\/?/,'')===h) route(); else location.hash='/'+h; }
+window.addEventListener('hashchange',route);
+
+/* ---------- Scroll behaviours ---------- */
+function onScroll(){
+  const y=window.scrollY, hdr=document.getElementById('hdr');
+  const isHome=document.body.classList.contains('home');
+  document.body.classList.toggle('scrolled',y>36);
+  hdr.classList.toggle('over',isHome && y < window.innerHeight*0.75);
+  const sb=document.getElementById('stickyBuy'), ab=document.getElementById('addBtn');
+  if(sb&&ab){const r=ab.getBoundingClientRect();sb.classList.toggle('on',r.bottom<0);}
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+function carProg(){const c=document.getElementById('car'),p=document.getElementById('carProg');if(!c||!p)return;const w=c.clientWidth/c.scrollWidth;p.style.width=(w*100)+'%';p.style.left=(c.scrollLeft/c.scrollWidth*100)+'%';}
+document.addEventListener('scroll',e=>{if(e.target.id==='car')carProg()},true);
+
+/* ---------- Event delegation ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-wish],[data-add],[data-quick],[data-go],[data-open],[data-close],[data-ft],[data-car],[data-sub],[data-dens],[data-fg],[data-rmf],[data-clear],[data-gi],[data-gstep],[data-col],[data-sz],[data-acc],[data-mm],[data-q],[data-rm],[data-sugg],[data-cn],[data-phone],[data-phone-close],[data-pr],#addBtn,#addBtn2,#gmain');
+  if(!t) return;
+  const d=t.dataset;
+  if(d.wish!==undefined){e.preventDefault();e.stopPropagation();toggleWish(d.wish);return;}
+  if(d.add!==undefined){e.stopPropagation();closeAll();addToCart(d.add,d.size);return;}
+  if(d.quick!==undefined){e.stopPropagation();quickModal(d.quick);return;}
+  if(d.go!==undefined){e.preventDefault();closeAll();go(d.go);return;}
+  if(d.open!==undefined){
+    const m=d.open;
+    if(m==='bag'||m==='wish'){openDrawer(m);}
+    else if(m==='menu'){closeAll();document.getElementById('mmenu').classList.add('on');document.getElementById('scrim').classList.add('on');}
+    else if(m==='search'){closeAll();document.getElementById('search').classList.add('on');document.getElementById('scrim').classList.add('on');renderSearch('');setTimeout(()=>document.getElementById('sq').focus(),400);}
+    else if(m==='sg'){document.getElementById('sg').classList.add('on');document.getElementById('scrim').classList.add('on');}
+    else if(m==='mfil'){document.getElementById('mfil').classList.add('on');document.getElementById('scrim').classList.add('on');}
+    else if(m==='account'){closeAll();toast('Account sign-in — Shopify customer accounts');}
+    return;
+  }
+  if(d.close!==undefined){closeAll();return;}
+  if(d.ft){document.querySelectorAll('[data-ft]').forEach(b=>b.classList.toggle('on',b===t));featFilter(d.ft);return;}
+  if(d.car){const c=document.getElementById('car');c.scrollBy({left:+d.car*c.querySelector('.pc').offsetWidth*1.05,behavior:'smooth'});return;}
+  if(d.sub!==undefined){const F=getF();go('c/'+F.cat+(d.sub?'/'+d.sub:''));return;}
+  if(d.dens){getF().dens=d.dens;localStorage.setItem('gb_dens',d.dens);plpApply();return;}
+  if(d.fg!==undefined){t.parentElement.classList.toggle('closed');return;}
+  if(d.rmf){const k=d.rmf,v=d.v;
+    if(k==='price'){document.querySelectorAll('[data-fp]').forEach(i=>{i.value=i.max;});getF().priceMax=null;document.querySelectorAll('[data-pv]').forEach(s=>s.textContent='Up to '+GB.fmt(getF().max));}
+    else{const sel={type:'data-ft-type',size:'data-fs',color:'data-fc',avail:'data-fa'}[k];document.querySelectorAll(`[${sel}="${CSS.escape(v)}"]`).forEach(i=>i.checked=false);}
+    readFilters();plpApply();return;}
+  if(d.clear!==undefined){document.querySelectorAll('.filters input[type=checkbox],#mfil input[type=checkbox]').forEach(i=>i.checked=false);document.querySelectorAll('[data-fp]').forEach(i=>i.value=i.max);getF().priceMax=null;document.querySelectorAll('[data-pv]').forEach(s=>s.textContent='Up to '+GB.fmt(getF().max));readFilters();plpApply();return;}
+  if(d.gi!==undefined){galGo(+d.gi);return;}
+  if(d.gstep){e.stopPropagation();galGo(getPD().i + +d.gstep);return;}
+  if(t.id==='gmain'){const img=document.getElementById('gimg');if(window.innerWidth>900){img.style.transform=img.style.transform?'':'scale(1.6)';t.style.cursor=img.style.transform?'zoom-out':'zoom-in';}return;}
+  if(d.col){getPD().color=d.col;document.querySelectorAll('[data-col]').forEach(b=>b.classList.toggle('on',b===t));document.getElementById('cName').textContent=cap(d.col);return;}
+  if(d.sz){getPD().size=d.sz;pdpUpdate();return;}
+  if(t.id==='addBtn'||t.id==='addBtn2'){const PD=getPD();if(!PD.size){document.querySelector('.sizes').animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:350});document.getElementById('avail').innerHTML='<i style="background:#B5574B"></i>Please select a size';if(t.id==='addBtn2')window.scrollTo({top:document.querySelector('.sizes').getBoundingClientRect().top+scrollY-200,behavior:'smooth'});return;}addToCart(PD.p.id,PD.size,PD.color);return;}
+  if(d.acc!==undefined){t.parentElement.classList.toggle('open');return;}
+  if(d.mm!==undefined){t.parentElement.classList.toggle('open');return;}
+  if(d.q!==undefined){const l=S.cart[+d.q];l.qty+= +d.d;if(l.qty<1)S.cart.splice(+d.q,1);S.save();refreshBadges();renderDrawer();return;}
+  if(d.rm!==undefined){S.cart.splice(+d.rm,1);S.save();refreshBadges();renderDrawer();return;}
+  if(d.sugg){const i=document.getElementById('sq');i.value=d.sugg;renderSearch(d.sugg);return;}
+  if(d.cn!==undefined){go(d.cn);return;}
+  if(d.phone!==undefined){const f=document.getElementById('phoneFrame');f.src=location.pathname+'?embed=1#/'+(location.hash.replace(/^#\/?/,''));document.getElementById('phoneOv').classList.add('on');return;}
+  if(d.pr!==undefined){document.getElementById('phoneFrame').contentWindow.location.hash='/'+d.pr;return;}
+  if(d.phoneClose!==undefined){document.getElementById('phoneOv').classList.remove('on');return;}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='sort'){getF().sort=t.value;plpApply();return;}
+  if(t.matches('[data-ft-type],[data-fs],[data-fc],[data-fa]')){syncFilterInputs(t);readFilters();plpApply();}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='sq'){renderSearch(t.value);}
+  if(t.matches('[data-fp]')){const v=+t.value;getF().priceMax=v;document.querySelectorAll('[data-fp]').forEach(i=>i.value=v);document.querySelectorAll('[data-pv]').forEach(s=>s.textContent='Up to '+GB.fmt(v));plpApply();}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id==='nl'){e.preventDefault();const i=e.target.querySelector('input');if(!/^\S+@\S+\.\S+$/.test(i.value)){i.placeholder='Please enter a valid email';i.value='';return;}
+    e.target.outerHTML='<p class="ok">Welcome to the Circle. Your code <b style="font-style:normal;letter-spacing:.2em;font-family:var(--sans);font-size:15px">WELCOME10</b> is on its way.</p>';}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();document.getElementById('phoneOv').classList.remove('on');}});
+document.addEventListener('mouseover',e=>{const li=e.target.closest('.nav > li');document.getElementById('hdr').classList.toggle('menu-open',!!(li&&li.querySelector('.mega')));});
+document.getElementById('hdr').addEventListener('mouseleave',()=>document.getElementById('hdr').classList.remove('menu-open'));
+
+if(!location.hash && !embed){const s=localStorage.getItem('gb_route');if(s){location.hash='/'+s;}else route();} else route();
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
